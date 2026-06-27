@@ -4,6 +4,8 @@ import type { AppInfo, SystemMetrics, DeployRecord, OverallStatus } from './type
 // monitor-api(/api/*)のレスポンスをUI用の型に正規化する層。
 // バックエンドの生フォーマットをcomponentsに漏らさないため、ここで吸収する。
 
+// path は API_BASE_URL からの相対（先頭スラッシュ付き、例: '/status'）。
+// API_BASE_URL 末尾の /api と合わさり monitor-api の /api/status 等になる。
 async function getJson<T>(path: string): Promise<T | null> {
   try {
     const res = await fetch(`${API_BASE_URL}${path}`, { cache: 'no-store' });
@@ -24,7 +26,7 @@ function num(v: unknown): number {
 
 export async function fetchStatus(): Promise<OverallStatus | null> {
   const data = await getJson<{ overall?: string; apps?: { failed?: number; running?: number; total?: number } }>(
-    '/api/status'
+    '/status'
   );
   if (!data) return null;
   // monitor-apiの overall(ok/warning/error) を GREEN/YELLOW/RED に変換する
@@ -42,7 +44,7 @@ export async function fetchStatus(): Promise<OverallStatus | null> {
 
 export async function fetchApps(): Promise<AppInfo[] | null> {
   const data = await getJson<Array<{ name: string; status: string; fqdn: string; updatedAt: string }>>(
-    '/api/apps'
+    '/apps'
   );
   if (!data) return null;
   return data.map((a) => ({
@@ -62,7 +64,7 @@ export async function fetchSystem(): Promise<SystemMetrics | null> {
     cpu?: { used: number; total: number };
     memory?: { used: number; total: number };
     disk?: { used: string; total: string };
-  }>('/api/system');
+  }>('/system');
   if (!data) return null;
   const cpuTotal = num(data.cpu?.total) || 100;
   const memTotal = num(data.memory?.total) || 1;
@@ -77,7 +79,7 @@ export async function fetchSystem(): Promise<SystemMetrics | null> {
 export async function fetchDeploys(): Promise<DeployRecord[] | null> {
   const data = await getJson<
     Array<{ id: string | number; appName: string; status: string; createdAt: string }>
-  >('/api/deploys');
+  >('/deploys');
   if (!data) return null;
   return data.map((d) => ({
     id: String(d.id),
