@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+/* ダッシュボードは常時ダークテーマ。SSR初期表示のちらつきを防ぐため最小限のbase指定のみ */
+html,
+body {
+  background-color: #030712; /* bg-gray-950 相当 */
+}
