@@ -12,6 +12,7 @@ interface ControlCenterState {
   deploys: DeployRecord[];
   lastUpdated: Date | null;
   isLoading: boolean;
+  reload: () => Promise<void>;
 }
 
 // 全APIをまとめて取得し、REFRESH_INTERVALごとにポーリングするhook。
@@ -45,5 +46,5 @@ export function useControlCenter(): ControlCenterState {
     return () => clearInterval(timer);
   }, [load]);
 
-  return { status, apps, metrics, deploys, lastUpdated, isLoading };
+  return { status, apps, metrics, deploys, lastUpdated, isLoading, reload: load };
 }

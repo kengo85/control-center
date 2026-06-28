@@ -1,5 +1,14 @@
 import { API_BASE_URL } from './constants';
-import type { AppInfo, SystemMetrics, DeployRecord, OverallStatus } from './types';
+import type {
+  AppInfo,
+  SystemMetrics,
+  DeployRecord,
+  OverallStatus,
+  AppMetrics,
+  AccessLog,
+  QuickLink,
+  AppAction,
+} from './types';
 
 // monitor-api(/api/*)のレスポンスをUI用の型に正規化する層。
 // バックエンドの生フォーマットをcomponentsに漏らさないため、ここで吸収する。
@@ -43,11 +52,12 @@ export async function fetchStatus(): Promise<OverallStatus | null> {
 }
 
 export async function fetchApps(): Promise<AppInfo[] | null> {
-  const data = await getJson<Array<{ name: string; status: string; fqdn: string; updatedAt: string }>>(
-    '/apps'
-  );
+  const data = await getJson<
+    Array<{ id: string; name: string; status: string; fqdn: string; updatedAt: string }>
+  >('/apps');
   if (!data) return null;
   return data.map((a) => ({
+    id: a.id,
     name: a.name,
     url: a.fqdn || '',
     status: a.status?.startsWith('running')
@@ -88,4 +98,32 @@ export async function fetchDeploys(): Promise<DeployRecord[] | null> {
     deployedAt: d.createdAt || '',
     url: '',
   }));
+}
+
+export function fetchAppMetrics(id: string): Promise<AppMetrics | null> {
+  return getJson<AppMetrics>(`/apps/${id}/metrics`);
+}
+
+export function fetchAccessLog(id: string): Promise<AccessLog | null> {
+  return getJson<AccessLog>(`/apps/${id}/accesslog`);
+}
+
+export async function fetchLinks(): Promise<QuickLink[]> {
+  return (await getJson<QuickLink[]>('/links')) ?? [];
+}
+
+// アプリ操作(start/stop/restart)。成功なら true。
+export async function postAppAction(id: string, action: AppAction): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/apps/${id}/action`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action }),
+    });
+    if (!res.ok) return false;
+    const body = await res.json();
+    return body?.ok === true;
+  } catch {
+    return false;
+  }
 }
